@@ -15,11 +15,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   // --- PALETA DE COLORES (MEJORADA CON TONOS PASTEL) ---
   final Color bgBackground = const Color(0xFFFEFCF1);
   final Color colorPrimary = const Color(0xFF0566B5);
-  final Color colorNino = const Color(0xFFB7DEFF); // Pastel azul más suave
-  final Color colorPadre = const Color(0xFFE1FFB8); // Pastel verde más suave
-  final Color colorDocente = const Color(
-    0xFFFFE5B8,
-  ); // Pastel naranja más suave
+  final Color colorNino = const Color(0xFFB7DEFF);
+  final Color colorPadre = const Color(0xFFE1FFB8);
+  final Color colorDocente = const Color(0xFFFFE5B8);
   final Color colorOnSurface = const Color(0xFF37392C);
   final Color colorOnSurfaceVariant = const Color(0xFF646557);
 
@@ -31,10 +29,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   late final AnimationController _slideController;
   late final AnimationController _pulseController;
   late final AnimationController _floatingController;
+  late final AnimationController _helpIconController;
+  late final AnimationController _logoutIconController;
 
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
   late final Animation<double> _pulseAnimation;
+  late final Animation<double> _helpRotation;
+  late final Animation<double> _logoutRotation;
 
   @override
   void initState() {
@@ -60,6 +62,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 3000),
     )..repeat(reverse: true);
 
+    _helpIconController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+
+    _logoutIconController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+
     _fadeAnimation = CurvedAnimation(
       parent: _fadeController,
       curve: Curves.easeOut,
@@ -74,6 +86,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
+    _helpRotation = Tween<double>(begin: 0.0, end: 0.1).animate(
+      CurvedAnimation(parent: _helpIconController, curve: Curves.easeOutBack),
+    );
+
+    _logoutRotation = Tween<double>(begin: 0.0, end: -0.1).animate(
+      CurvedAnimation(parent: _logoutIconController, curve: Curves.easeOutBack),
+    );
+
     _fadeController.forward();
     _slideController.forward();
   }
@@ -84,6 +104,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _slideController.dispose();
     _pulseController.dispose();
     _floatingController.dispose();
+    _helpIconController.dispose();
+    _logoutIconController.dispose();
     super.dispose();
   }
 
@@ -123,14 +145,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           },
         ),
         actions: [
-          TweenAnimationBuilder(
-            duration: const Duration(milliseconds: 1000),
-            tween: Tween<double>(begin: 0, end: 1),
-            builder: (context, double value, child) {
-              return Opacity(
-                opacity: value,
-                child: Transform.scale(
-                  scale: value,
+          // Icono de ayuda con rotación al presionar
+          MouseRegion(
+            onEnter: (_) => _helpIconController.forward(),
+            onExit: (_) => _helpIconController.reverse(),
+            child: AnimatedBuilder(
+              animation: _helpIconController,
+              builder: (context, child) {
+                return Transform.rotate(
+                  angle: _helpRotation.value,
                   child: IconButton(
                     icon: Icon(
                       Icons.help_outline,
@@ -140,25 +163,28 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       _showHelpDialog(context);
                     },
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-          TweenAnimationBuilder(
-            duration: const Duration(milliseconds: 1200),
-            tween: Tween<double>(begin: 0, end: 1),
-            builder: (context, double value, child) {
-              return Opacity(
-                opacity: value,
-                child: Transform.scale(
-                  scale: value,
+          // Icono de logout con rotación inversa
+          MouseRegion(
+            onEnter: (_) => _logoutIconController.forward(),
+            onExit: (_) => _logoutIconController.reverse(),
+            child: AnimatedBuilder(
+              animation: _logoutIconController,
+              builder: (context, child) {
+                return Transform.rotate(
+                  angle: _logoutRotation.value,
                   child: IconButton(
                     icon: const Icon(Icons.logout, color: Colors.redAccent),
-                    onPressed: () => FirebaseAuth.instance.signOut(),
+                    onPressed: () {
+                      FirebaseAuth.instance.signOut();
+                    },
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -186,7 +212,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               );
             },
           ),
-          // Círculo adicional decorativo
           Positioned(
             top: MediaQuery.of(context).size.height * 0.3,
             left: -50,
@@ -245,7 +270,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ),
                   const SizedBox(height: 48),
 
-                  // BOTÓN NIÑO con animación
+                  // BOTÓN NIÑO con animación escalonada
                   _buildAnimatedBentoButton(
                     context,
                     title: "Soy Niño",
@@ -256,7 +281,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ),
                   const SizedBox(height: 20),
 
-                  // BOTÓN PADRE con animación
+                  // BOTÓN PADRE
                   _buildAnimatedBentoButton(
                     context,
                     title: "Soy Padre",
@@ -267,7 +292,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ),
                   const SizedBox(height: 20),
 
-                  // BOTÓN DOCENTE con animación
+                  // BOTÓN DOCENTE
                   _buildAnimatedBentoButton(
                     context,
                     title: "Soy Docente",
@@ -286,19 +311,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       _buildAnimatedFooterIcon(
                         Icons.star_rounded,
                         colorPrimary.withOpacity(0.3),
-                        0,
                       ),
                       const SizedBox(width: 24),
                       _buildAnimatedFooterIcon(
                         Icons.cloud_rounded,
                         colorPadre.withOpacity(0.4),
-                        200,
                       ),
                       const SizedBox(width: 24),
                       _buildAnimatedFooterIcon(
                         Icons.favorite_rounded,
                         colorDocente.withOpacity(0.4),
-                        400,
                       ),
                     ],
                   ),
@@ -363,18 +385,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             width: double.infinity,
             height: 140,
             decoration: BoxDecoration(
-              color: bgColor,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [bgColor, bgColor.withOpacity(0.7)],
+              ),
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: bgColor.withOpacity(0.3),
+                  color: bgColor.withOpacity(0.4),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                   spreadRadius: 2,
                 ),
               ],
               border: Border.all(
-                color: Colors.white.withOpacity(0.3),
+                color: Colors.white.withOpacity(0.4),
                 width: 2,
               ),
             ),
@@ -385,6 +411,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 onTap: () {
                   _navigateWithAnimation(context, title);
                 },
+                splashColor: Colors.white.withOpacity(0.2),
+                highlightColor: Colors.white.withOpacity(0.1),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Row(
@@ -392,11 +420,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.3),
+                          color: Colors.white.withOpacity(0.4),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.white.withOpacity(0.5),
+                              color: Colors.white.withOpacity(0.6),
                               blurRadius: 10,
                               spreadRadius: 2,
                             ),
@@ -426,12 +454,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withOpacity(0.3),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.arrow_forward_ios,
-                          color: textColor.withOpacity(0.7),
+                          color: textColor.withOpacity(0.8),
                           size: 18,
                         ),
                       ),
@@ -458,9 +486,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildAnimatedFooterIcon(IconData icon, Color color, int delay) {
+  Widget _buildAnimatedFooterIcon(IconData icon, Color color) {
     return TweenAnimationBuilder(
-      duration: Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 2000),
       tween: Tween<double>(begin: 0, end: 1),
       curve: Curves.elasticOut,
       builder: (context, double value, child) {
